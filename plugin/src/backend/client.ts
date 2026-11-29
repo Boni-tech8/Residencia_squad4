@@ -1,3 +1,4 @@
+
 export interface BackendNode {
   id: string;
   name: string;
@@ -35,32 +36,44 @@ export interface BackendAnalysisResponse {
 }
 
 const BACKEND_URL = 'http://localhost:3001';
-const REQUEST_TIMEOUT_MS = 2500;
+const REQUEST_TIMEOUT_MS = 10000;
 
-export async function analyzeWithBackend(nodes: BackendNode[]): Promise<BackendAnalysisResponse> {
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+export async function analyzeWithBackend(
+  nodes: BackendNode[]
+): Promise<BackendAnalysisResponse> {
+  let timeoutId: ReturnType<typeof setTimeout>;
+
+  const timeoutPromise = new Promise<never>((_, reject) => {
+    timeoutId = setTimeout(() => {
+      reject(new Error('Tempo limite de conexão com o backend excedido.'));
+    }, REQUEST_TIMEOUT_MS);
+  });
 
   try {
-    const response = await fetch(`${BACKEND_URL}/api/analyze`, {
+    const requestPromise = fetch(`${BACKEND_URL}/api/analyze`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ nodes }),
-      signal: controller.signal
     });
+
+    const response = await Promise.race([
+      requestPromise,
+      timeoutPromise,
+    ]);
 
     if (!response.ok) {
       throw new Error(`Backend respondeu com HTTP ${response.status}.`);
     }
 
     const data = await response.json() as BackendAnalysisResponse;
+
     if (!data?.ok || !Array.isArray(data.issues)) {
       throw new Error('Resposta inválida do backend.');
     }
 
     return data;
   } finally {
-    clearTimeout(timeout);
+    clearTimeout(timeoutId!);
   }
 }
 

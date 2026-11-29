@@ -1,29 +1,34 @@
-# AcessForge — Residência Squad 4 · main v.2
+# AcessForge — Residência Squad 4 · MVP 3.7.3
 
-> Residência do Porto Digital, Squad 4 (main v.2) — Faculdade SENAC 2026.2
-
-**Versão atual: MVP 3.7.3** (cadastro de administrador e metadata de acessibilidade)
+> Residência do Porto Digital, Squad 4 — Faculdade SENAC 2026.2
 
 **Copiloto de Handoff de Acessibilidade — Figma → Desenvolvimento**
 
-Esta versão mantém as análises determinísticas do plugin e permite escolher o provedor de IA no backend: OpenAI (nuvem, com chave de API) ou Ollama (modelo executado localmente, sem chave e sem cobrança por requisição).
+O AcessForge é um plugin real do Figma integrado a um backend Express. A ferramenta realiza análises determinísticas de acessibilidade e oferece sugestões assistidas por IA, com revisão humana antes da aplicação.
 
-## O que foi implementado
+A IA pode ser configurada para utilizar OpenAI (nuvem) ou Ollama (modelo executado localmente).
 
-- Plugin Figma real e backend Express separados.
-- Análise determinística e fallback local preservados.
-- Sugestões de nomes acessíveis (V-02) e textos alternativos (V-03).
-- Revisão humana obrigatória antes de aplicar sugestões.
-- Seleção do provedor por configuração no arquivo `backend/.env` (`AI_PROVIDER=openai` ou `AI_PROVIDER=ollama`).
-- OpenAI Chat Completions e Ollama Chat API integrados pelo mesmo serviço.
-- Verificação de status do provedor, disponibilidade local e presença do modelo Ollama.
-- Mensagens de erro para Ollama desligado, modelo ausente e tempo limite.
-- Chaves da OpenAI permanecem somente no backend.
+## Funcionalidades
 
-## Estrutura
+- Leitura real dos elementos selecionados no Figma.
+- Análise determinística local e fallback quando o backend não responde.
+- Regras V-01 (contraste), V-02 (nome acessível) e V-03 (texto alternativo).
+- Sugestões de nomes acessíveis e textos alternativos por IA.
+- Integração com OpenAI e Ollama pelo backend.
+- Indicadores de conexão com o backend e provedor de IA.
+- Revisão humana antes de aplicar sugestões.
+- Login com perfis de administrador e funcionário.
+- Cadastro de contas pela tela de login.
+- Cadastro administrativo protegido por código privado.
+- Gerenciamento de equipes e códigos de acesso.
+- Editor de metadata de acessibilidade: nome acessível, texto alternativo e role semântico.
+- Armazenamento de metadata no elemento selecionado do Figma.
+- Assistente IA integrado ao plugin, com opção de contexto da seleção atual.
+
+## Estrutura do projeto
 
 ```text
-Residencia_squad4-main_v.2/
+Residencia_squad4/
 ├── plugin/            # Plugin do Figma (TypeScript)
 │   ├── src/
 │   ├── manifest.json
@@ -37,27 +42,58 @@ Residencia_squad4-main_v.2/
 └── CHANGELOG-MVP3.7.3.md
 ```
 
-## Instalação comum
+## Requisitos
 
-Requisitos: Windows 10/11 ou sistema compatível, Node.js 20 ou superior e Figma Desktop.
+- Windows 10/11 ou sistema operacional compatível.
+- Node.js 20 ou superior.
+- Figma Desktop.
+- Ollama, caso escolha utilizar IA local.
+- Chave de API da OpenAI, caso escolha utilizar o provedor OpenAI.
 
-1. Extraia o ZIP e abra a pasta no VS Code.
-2. No terminal, configure o backend:
+## Instalação
+
+### 1. Baixar e preparar o projeto
+
+Extraia o projeto e abra a pasta no VS Code.
+
+### 2. Instalar e configurar o backend
+
+No terminal:
 
 ```bash
 cd backend
 npm install
-copy .env.example .env   # Linux/macOS: cp .env.example .env
 ```
 
-3. Escolha o provedor editando `backend/.env` (veja abaixo).
-4. Inicie o backend e mantenha o terminal aberto:
+Crie o arquivo `.env` a partir do exemplo:
+
+```bash
+copy .env.example .env
+```
+
+No Linux/macOS, utilize:
+
+```bash
+cp .env.example .env
+```
+
+### 3. Configurar o provedor de IA
+
+Escolha entre Ollama ou OpenAI, conforme as instruções das próximas seções.
+
+### 4. Iniciar o backend
+
+Dentro da pasta `backend`, execute:
 
 ```bash
 npm start
 ```
 
-5. Em outro terminal, compile o plugin:
+Mantenha o terminal aberto enquanto utilizar o plugin.
+
+### 5. Compilar o plugin
+
+Abra outro terminal e entre na pasta `plugin`:
 
 ```bash
 cd plugin
@@ -65,20 +101,39 @@ npm install
 npm run build
 ```
 
-6. No Figma Desktop, abra um arquivo de Design e importe `plugin/dist/manifest.json` pelo menu de desenvolvimento de plugins.
-7. Execute o AcessForge. O cartão de backend/IA informa o estado da conexão.
+O arquivo compilado ficará em:
 
-## Opção A — Ollama local (sem chave de API)
+```text
+plugin/dist/manifest.json
+```
+
+### 6. Importar no Figma
+
+1. Abra o Figma Desktop.
+2. Abra um arquivo de Design.
+3. Acesse o menu de desenvolvimento de plugins.
+4. Importe o arquivo `plugin/dist/manifest.json`.
+5. Execute o AcessForge.
+
+O cartão de conexão do plugin informa o estado do backend e do provedor de IA.
+
+## Configuração da IA
+
+O provedor é escolhido no arquivo `backend/.env`, por meio da variável `AI_PROVIDER`.
+
+### Opção A — Ollama local
+
+O Ollama permite executar modelos de IA no próprio computador, sem precisar de uma chave de API.
 
 1. Instale o Ollama: https://ollama.com/download
-2. Abra o Ollama no Windows e aguarde o serviço iniciar.
+2. Abra o aplicativo e aguarde o serviço iniciar.
 3. No terminal, baixe o modelo recomendado:
 
 ```bash
 ollama pull llama3.2:3b
 ```
 
-4. No arquivo `backend/.env`, deixe:
+4. Configure o arquivo `backend/.env`:
 
 ```dotenv
 AI_PROVIDER=ollama
@@ -88,17 +143,33 @@ OLLAMA_TIMEOUT_MS=120000
 ```
 
 5. Não é necessário preencher `OPENAI_API_KEY`.
-6. Inicie/reinicie o backend com `npm start`. O indicador do plugin deverá mostrar `Ollama ativo · llama3.2:3b` quando o serviço estiver acessível e o modelo instalado.
+6. Inicie ou reinicie o backend:
 
-Para testar o Ollama antes de abrir o plugin:
+```bash
+npm start
+```
+
+Quando o serviço estiver acessível e o modelo instalado, o indicador do plugin deverá mostrar o provedor Ollama ativo.
+
+Para testar o modelo antes de abrir o plugin:
 
 ```bash
 ollama run llama3.2:3b
 ```
 
-O primeiro download exige internet. Depois, a geração pode funcionar sem internet, desde que o Ollama esteja em execução e o modelo esteja instalado. A velocidade depende do hardware; em computadores sem GPU dedicada, as respostas podem demorar. Feche o chat de teste com `/bye`.
+O primeiro download exige internet. Depois, a geração pode funcionar sem conexão, desde que o Ollama esteja em execução e o modelo esteja instalado.
 
-## Opção B — OpenAI (nuvem)
+A velocidade depende do hardware disponível. Em computadores sem GPU dedicada, as respostas podem demorar.
+
+Para sair do chat de teste, utilize:
+
+```text
+/bye
+```
+
+### Opção B — OpenAI
+
+A OpenAI utiliza modelos executados na nuvem e exige uma chave de API.
 
 No arquivo `backend/.env`, configure:
 
@@ -108,110 +179,191 @@ OPENAI_API_KEY=sua_chave_real
 OPENAI_MODEL=gpt-4o-mini
 ```
 
-Crie a chave em https://platform.openai.com/api-keys. A API é cobrada separadamente da assinatura do ChatGPT. Nunca coloque a chave no código do plugin, não compartilhe o `.env` e não envie esse arquivo a repositórios públicos.
+A chave pode ser criada em:
 
-Reinicie o backend depois de alterar o `.env`.
+https://platform.openai.com/api-keys
 
+**Atenção:** a API é cobrada separadamente da assinatura do ChatGPT. Nunca coloque a chave no código do plugin, não compartilhe o arquivo `.env` e não envie esse arquivo a repositórios públicos.
 
-## Login, equipes e perfis (MVP 3.7)
+Depois de alterar as configurações, reinicie o backend.
 
-Ao iniciar o backend pela primeira vez, o AcessForge cria um acesso administrativo de demonstração:
-- **E-mail:** `admin@acessforge.local`
-- **Senha:** `AcessForge@2026`
+## Login, equipes e perfis
 
-O administrador entra pela opção **Administrador**. Em **Equipes**, pode criar equipes; o backend gera um código de acesso para cada uma. Em seguida, pode cadastrar funcionários vinculando cada conta a uma equipe. O código da equipe deve ser compartilhado com os funcionários daquela equipe.
+O AcessForge possui dois perfis de acesso:
 
-O funcionário escolhe **Funcionário** na tela de login e informa e-mail, senha e código da equipe. Também pode selecionar **Criar conta** na própria tela de login: informa nome, e-mail, senha e o código de acesso fornecido pelo administrador. A conta é vinculada automaticamente à equipe correspondente e o funcionário já entra no plugin. E-mails já cadastrados são recusados.
+- **Administrador:** pode criar equipes, gerenciar códigos de acesso e cadastrar funcionários.
+- **Funcionário:** pode utilizar os recursos de análise e consultar os dados da própria equipe.
 
-O cadastro de funcionário exige código de equipe válido. O cadastro de administrador só é aceito quando `ADMIN_REGISTRATION_CODE` está configurado com pelo menos 16 caracteres no backend e o usuário informa esse código. Não coloque esse segredo no plugin, em repositórios públicos ou em mensagens compartilhadas. Depois de entrar, o funcionário pode usar a análise de acessibilidade e consultar somente os dados da própria equipe. Não tem acesso à criação de equipes nem ao cadastro/gerenciamento de outros usuários.
+### Primeiro acesso administrativo
 
-Os cadastros são armazenados localmente em `backend/data/accessforge.json`. Essa pasta é criada automaticamente. Faça backup desse arquivo se precisar preservar os cadastros entre instalações.
+Na primeira inicialização, o backend pode criar uma conta administrativa de demonstração, caso ainda não exista um administrador nos dados locais:
 
-**Antes de usar fora de uma demonstração local:** altere `ADMIN_EMAIL`, `ADMIN_PASSWORD` e `ADMIN_SESSION_SECRET` no `backend/.env`. O acesso inicial é criado apenas quando ainda não existe um administrador no arquivo de dados.
-
-## Uso
-
-1. Mantenha o backend e, se selecionado, o Ollama em execução.
-2. Abra um arquivo Figma Design e execute o AcessForge.
-3. Selecione um elemento e analise a seleção.
-4. Em ocorrência V-02, use `Sugerir nome com IA`; em V-03, use `Sugerir alt text com IA`.
-5. Revise o resultado e clique em `Aplicar sugestão` apenas se estiver correto.
-
-## Regras determinísticas disponíveis
-
-- V-01 — contraste insuficiente para texto normal abaixo de 4.5:1.
-- V-02 — controle sem nome acessível.
-- V-03 — imagem sem texto alternativo.
-
-As regras determinísticas não dependem do provedor de IA. Se o backend ou a IA estiverem indisponíveis, a análise local do plugin continua disponível.
-
-## Limitações conhecidas
-
-- O Ollama precisa estar instalado e executando no computador que utiliza o plugin; cada usuário baixa seu próprio modelo.
-- Modelos locais menores podem responder mais lentamente ou com qualidade diferente da OpenAI. O modelo `llama3.2:3b` é um ponto de partida, não uma garantia de desempenho em todo hardware.
-- A geração de alt text usa o nome da camada e o contexto textual fornecido. Ela não inspeciona os pixels da imagem; quando faltar contexto, deve solicitar esclarecimentos.
-- As sugestões precisam de revisão humana. Metadados são armazenados como plugin data para handoff, não aplicados como atributos ARIA em uma interface publicada.
-- A rota de esclarecimento existe no backend, mas ainda não possui um fluxo próprio de interface nesta versão.
-
-## Solução de problemas
-
-- `Ollama não encontrado`: abra o aplicativo Ollama e verifique `http://localhost:11434`.
-- `Modelo não encontrado`: execute `ollama pull llama3.2:3b` ou ajuste `OLLAMA_MODEL` para o modelo instalado.
-- `IA indisponível`: confira `AI_PROVIDER`, reinicie o backend e atualize o status do plugin reabrindo-o.
-- `Backend indisponível`: confirme que `npm start` está rodando na porta 3001.
-- Erro de compilação: execute `npm install` e `npm run build` dentro da pasta `plugin`.
-
-
-## Acesso, equipes e funcionários (MVP 3.6)
-
-Na primeira inicialização do backend, uma conta administrativa local é criada:
 - E-mail: `admin@acessforge.local`
 - Senha: `AcessForge@2026`
 
-Altere esses valores e `ADMIN_SESSION_SECRET` no `backend/.env` antes de usar fora de um ambiente de demonstração. O administrador entra pelo login comum, cria equipes e cadastra funcionários com e-mail e senha. Cada equipe recebe um código próprio; o funcionário utiliza e-mail, senha e código para entrar.
+Essas credenciais são destinadas somente à demonstração local. Altere os valores de `ADMIN_EMAIL`, `ADMIN_PASSWORD` e `ADMIN_SESSION_SECRET` no `backend/.env` antes de utilizar o sistema fora desse ambiente.
 
-Os cadastros são armazenados localmente em `backend/data/accessforge.json`. O backend deve permanecer em execução para autenticação e gestão. Esta entrega não envia convites por e-mail nem oferece recuperação automática de senha.
+### Cadastro e acesso de funcionários
 
+O administrador pode criar equipes. O backend gera um código de acesso para cada equipe.
 
-## MVP 3.7.1 — correção do login no Figma
-Inclui fallback para armazenamento local indisponível no iframe e permissão explícita para o backend de desenvolvimento em `http://localhost:3001`.
+O funcionário pode entrar pela tela de login selecionando **Funcionário** e informando e-mail, senha e código da equipe.
 
+Também é possível selecionar **Criar uma conta** na tela de login e preencher nome, e-mail, senha e código de acesso fornecido pelo administrador.
 
-## MVP 3.7.3 — cadastro administrativo e metadata de acessibilidade
+A conta é vinculada automaticamente à equipe correspondente. E-mails já cadastrados são recusados.
 
-- Cadastro de administrador habilitado por segredo privado `ADMIN_REGISTRATION_CODE` no `backend/.env` (mínimo de 16 caracteres).
-- Editor de nome acessível, texto alternativo e role semântico no painel Metadata de Acessibilidade.
-- Metadata gravada no elemento selecionado do Figma via `setPluginData`, podendo ser recuperada ao selecionar o elemento novamente.
-- Análise do backend percorre elementos filhos e netos e não substitui ocorrências locais.
+### Cadastro de administrador
 
-## MVP 3.7.2 — criação de conta pelo login
+O cadastro de administrador exige um código privado configurado no backend por meio da variável:
 
-Adicionou o fluxo inicial de cadastro de funcionário. A versão 3.7.3 amplia o fluxo para administradores e inclui o editor de metadata descrito acima.
+```dotenv
+ADMIN_REGISTRATION_CODE=seu_codigo_privado
+```
 
+O código deve ter pelo menos 16 caracteres.
+
+O usuário precisa informar esse código durante o cadastro administrativo. Não coloque esse segredo no código do plugin, em repositórios públicos ou em mensagens compartilhadas.
+
+### Armazenamento dos cadastros
+
+Os dados das contas e equipes são armazenados localmente em:
+
+```text
+backend/data/accessforge.json
+```
+
+A pasta é criada automaticamente pelo backend.
+
+Faça backup desse arquivo caso precise preservar os cadastros entre instalações.
+
+O backend precisa permanecer em execução para autenticação e gerenciamento. Esta entrega não oferece envio de convites por e-mail nem recuperação automática de senha.
+
+## Uso da análise de acessibilidade
+
+1. Inicie o backend e, caso tenha escolhido Ollama, mantenha o aplicativo em execução.
+2. Abra um arquivo Figma Design.
+3. Execute o AcessForge.
+4. Faça login.
+5. Selecione um elemento do arquivo.
+6. Execute a análise de acessibilidade.
+7. Quando houver uma ocorrência V-02, utilize **Sugerir nome com IA**.
+8. Quando houver uma ocorrência V-03, utilize **Sugerir alt text com IA**.
+9. Revise o resultado antes de clicar em **Aplicar sugestão**.
+
+As sugestões não são aplicadas automaticamente.
+
+## Regras determinísticas disponíveis
+
+| Regra | Descrição |
+|---|---|
+| V-01 | Contraste insuficiente para texto normal abaixo de 4.5:1. |
+| V-02 | Controle sem nome acessível. |
+| V-03 | Imagem sem texto alternativo. |
+
+As regras determinísticas não dependem do provedor de IA. Mesmo quando o backend ou a IA estão indisponíveis, a análise local do plugin continua funcionando.
+
+## Metadata de acessibilidade — MVP 3.7.3
+
+O plugin possui um painel chamado **Metadata de Acessibilidade**, que permite editar:
+
+- Nome acessível.
+- Texto alternativo.
+- Role semântico.
+
+Para utilizar:
+
+1. Selecione um elemento no Figma.
+2. Abra o painel **Metadata de Acessibilidade**.
+3. Edite os campos desejados.
+4. Clique em **Salvar metadata no elemento**.
+
+Os dados são gravados no elemento selecionado por meio de `setPluginData` e podem ser recuperados quando o elemento for selecionado novamente.
+
+Essas informações servem como metadata de handoff para desenvolvimento. Elas não são atributos ARIA aplicados automaticamente a um site publicado.
+
+## Assistente IA integrado ao Figma
+
+O AcessForge possui uma aba **Assistente IA**, que permite conversar sobre acessibilidade, WCAG, design inclusivo e handoff sem sair do plugin.
+
+Para utilizar:
+
+1. Inicie o backend.
+2. Inicie o provedor configurado (Ollama ou OpenAI).
+3. Faça login no plugin.
+4. Abra a aba **Assistente IA**.
+5. Envie suas perguntas.
+
+### Contexto da seleção
+
+A opção **Usar contexto da seleção atual** permite que o assistente receba informações textuais limitadas do elemento selecionado.
+
+Quando ativada, são enviados ao backend:
+
+- Nome do elemento.
+- Tipo.
+- Dimensões.
+- Textos encontrados nas camadas descendentes.
+- Metadata de acessibilidade.
+
+Nenhuma imagem, captura de tela ou documento completo é enviado.
+
+Desmarque a opção para conversar sem contexto do documento.
+
+O assistente não altera o arquivo Figma por conta própria. Ele pode recomendar mudanças, mas a aplicação depende de uma ação explícita no plugin.
+
+## Limitações conhecidas
+
+- O Ollama precisa estar instalado e em execução no computador que utiliza o plugin.
+- Cada usuário que utilizar IA local precisa baixar seu próprio modelo.
+- Modelos locais menores podem responder mais lentamente ou apresentar qualidade diferente da OpenAI.
+- O modelo `llama3.2:3b` é um ponto de partida, não uma garantia de desempenho em todo hardware.
+- A geração de alt text utiliza o nome da camada e o contexto textual fornecido. Ela não inspeciona os pixels da imagem.
+- As sugestões de IA exigem revisão humana.
+- Os metadados são armazenados como plugin data para handoff, não como atributos ARIA de uma interface publicada.
+- A rota de esclarecimento existe no backend, mas ainda não possui um fluxo próprio de interface nesta versão.
+- A análise determinística local permanece disponível quando o backend ou a IA estão indisponíveis.
+
+## Solução de problemas
+
+| Problema | O que verificar |
+|---|---|
+| Backend indisponível | Confirme que o backend está em execução na porta 3001. |
+| Ollama não encontrado | Abra o aplicativo Ollama e verifique `http://localhost:11434`. |
+| Modelo não encontrado | Execute `ollama pull llama3.2:3b` ou ajuste `OLLAMA_MODEL`. |
+| IA indisponível | Confira `AI_PROVIDER`, as configurações do provedor e reinicie o backend. |
+| Erro de compilação | Execute `npm install` e `npm run build` dentro da pasta `plugin`. |
+| Problemas de login | Confirme se o backend está ativo e se os dados locais estão disponíveis. |
+| Problemas de conexão no Figma | Verifique se o manifesto permite a comunicação com `http://localhost:3001`. |
 
 ## Histórico de evolução
 
 | Versão | Principais entregas |
 |---|---|
-| MVP 2.5 | Plugin integrado ao backend local, regras V-01/V-02/V-03, fallback local |
-| MVP 3.5 | IA com OpenAI ou Ollama (local), revisão humana das sugestões |
-| MVP 3.6 | Login, equipes e cadastro de funcionários pelo administrador |
-| MVP 3.7 | Tela de login redesenhada (Administrador / Funcionário) |
-| MVP 3.7.1 | Correção do login no Figma (fallback sem `localStorage`, manifest com `localhost:3001`) |
-| MVP 3.7.2 | Criar conta pelo login (funcionário) |
-| MVP 3.7.3 | Criar conta de administrador (`ADMIN_REGISTRATION_CODE`) e editor de metadata |
+| MVP 2.5 | Plugin integrado ao backend local, regras V-01/V-02/V-03 e fallback local. |
+| MVP 3.5 | IA com OpenAI ou Ollama e revisão humana das sugestões. |
+| MVP 3.6 | Login, equipes e cadastro de funcionários pelo administrador. |
+| MVP 3.7 | Tela de login redesenhada, com perfis de administrador e funcionário. |
+| MVP 3.7.1 | Correção do login no Figma, fallback sem `localStorage` e permissão para `localhost:3001`. |
+| MVP 3.7.2 | Criação de conta de funcionário pela tela de login. |
+| MVP 3.7.3 | Cadastro administrativo protegido por `ADMIN_REGISTRATION_CODE` e editor de metadata de acessibilidade. |
 
-Detalhes em [`CHANGELOG-MVP3.5.md`](CHANGELOG-MVP3.5.md) e [`CHANGELOG-MVP3.7.3.md`](CHANGELOG-MVP3.7.3.md).
+Detalhes das alterações:
+
+- [`CHANGELOG-MVP3.5.md`](CHANGELOG-MVP3.5.md)
+- [`CHANGELOG-MVP3.7.3.md`](CHANGELOG-MVP3.7.3.md)
 
 ## Segurança antes de publicar
 
-- `backend/.env` e `backend/data/` **não** são versionados (estão no `.gitignore`). Copie `backend/.env.example` para `backend/.env` e preencha localmente.
-- Troque `ADMIN_PASSWORD`, `ADMIN_SESSION_SECRET` e defina um `ADMIN_REGISTRATION_CODE` próprio (mínimo 16 caracteres).
-- Nunca envie chaves da OpenAI ao repositório.
+- O arquivo `backend/.env` e a pasta `backend/data/` não devem ser versionados.
+- Utilize `backend/.env.example` como modelo para criar sua configuração local.
+- Altere `ADMIN_PASSWORD` e `ADMIN_SESSION_SECRET` antes de utilizar fora de uma demonstração.
+- Defina um `ADMIN_REGISTRATION_CODE` próprio com pelo menos 16 caracteres.
+- Nunca envie chaves da OpenAI ou segredos administrativos ao repositório.
+- Não compartilhe arquivos de configuração que contenham credenciais.
 
+---
 
-## Assistente IA integrado ao Figma
+**AcessForge — Copiloto de Handoff de Acessibilidade**
 
-A versão inclui uma aba **Assistente IA** no plugin. Depois de iniciar o backend e o provedor configurado no `backend/.env` (Ollama local ou OpenAI), faça login no AcessForge e converse com o assistente sem sair do Figma.
-
-O contexto da seleção é opcional. Quando ativado, somente informações textuais limitadas do elemento selecionado e sua metadata de acessibilidade são enviadas ao backend; não são enviados pixels, screenshots ou o documento completo. O chatbot não aplica alterações automaticamente.
+Residência do Porto Digital · Squad 4 · Faculdade SENAC 2026.2
