@@ -26,7 +26,7 @@ A proteção de branches é uma configuração remota do GitHub e não pode ser 
 - build do plugin (`npm run build`).
 
 ## 4. Testes implementados
-`backend/test/accessibility.test.js` cobre sete cenários: V-01 contraste, V-02 nome acessível, V-03 texto alternativo, percurso de nós aninhados, imagem decorativa, validação de entrada inválida e resposta válida do controller.
+`backend/test/accessibility.test.js` cobre sete cenários das regras de acessibilidade e controllers. `backend/test/ai-chat.test.js` acrescenta dois cenários para a integração do chat com Ollama simulado e validação de mensagens. Total: nove testes.
 
 Executar:
 ```bash
@@ -52,7 +52,7 @@ O `.env` real nunca deve ser versionado. Para Ollama no host, o compose usa `hos
 `sonar-project.properties` define chave do projeto, fontes, testes e exclusões. A análise exige servidor SonarQube/SonarCloud e token configurado como segredo `SONAR_TOKEN` no GitHub. O repositório atual não possui instrumentação de cobertura LCOV; não se deve declarar cobertura JaCoCo, que é específica do ecossistema Java. Configure a análise no servidor e defina o Quality Gate desejado antes de torná-lo status check obrigatório.
 
 ## 7. Evidências verificadas neste ambiente
-- Backend: `npm test` — 7 testes executados, 7 aprovados, 0 falhas.
+- Backend: `npm test` — 9 testes executados, 9 aprovados, 0 falhas. Inclui teste do serviço de chat com servidor Ollama simulado.
 - Plugin: build tentado; não concluído porque o `node_modules` fornecido contém binário esbuild de Windows, incompatível com Linux. `npm ci` foi iniciado para corrigir a instalação multiplataforma, mas excedeu o limite de execução deste ambiente. A pipeline GitHub executará instalação limpa em Ubuntu.
 - Docker Compose: arquivos criados; execução de container não foi certificada neste ambiente.
 - GitHub Actions, proteção de branches, SonarQube e Quality Gate: dependem de publicação do repositório e configuração de credenciais/serviços externos; não são declarados como concluídos.
@@ -67,5 +67,8 @@ git push origin v0.1.0-alpha
 ```
 A tag não deve ser criada antes de os checks reais estarem verdes.
 
-## 9. Segurança antes do envio
+## 9. Assistente IA integrado
+A aba Assistente IA usa `POST /api/ai/chat`, protegido por sessão autenticada. O contexto da seleção é opcional e limitado a nome, tipo, dimensões, trechos textuais e metadata; não são enviados pixels, screenshots ou o documento inteiro. Consulte `ASSISTENTE-IA.md` para configuração e limitações.
+
+## 10. Segurança antes do envio
 O ZIP original continha `backend/.env`. O arquivo foi excluído do pacote de entrega; mantenha apenas `.env.example`. Como o `.env` real foi compartilhado no upload, revogue/rotacione imediatamente qualquer chave de API, senha administrativa, segredo de sessão ou código de cadastro que estivesse nele. Não reutilize credenciais expostas.
