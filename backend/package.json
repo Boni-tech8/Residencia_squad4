@@ -1,6 +1,6 @@
 {
   "name": "acessforge-backend",
-  "version": "0.3.6",
+  "version": "0.3.7",
   "private": true,
   "type": "module",
   "scripts": {
@@ -13,5 +13,5 @@
     "dotenv": "^16.4.7",
     "express": "^5.1.0"
   },
-  "description": "AcessForge backend com autenticação, equipes, cadastro de funcionários e análise de acessibilidade"
+  "description": "AcessForge backend com autenticação, equipes, análise de acessibilidade e chatbot IA"
 }
