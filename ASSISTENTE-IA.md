@@ -79,5 +79,3 @@ A mensagem atual aceita até 3.000 caracteres. O backend considera no máximo 10
 - A compilação completa do plugin deve ser executada localmente com `npm ci`/`npm install` e `npm run build`; não foi possível concluí-la neste ambiente porque a instalação das dependências do plugin excedeu o tempo disponível.
 - A integração real com Ollama e a execução dentro do Figma ainda precisam ser testadas no computador de desenvolvimento.
 - O modelo recebe somente contexto textual; não interpreta visualmente a imagem selecionada.
-
-Documentação do Assistente IA — MVP 3.7.3.
