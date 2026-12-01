@@ -13,7 +13,16 @@ function providerError(message, status = 503, code = 'AI_PROVIDER_ERROR') {
   return error;
 }
 
-async function askOpenAI({ system, user, temperature = 0.2 }) {
+function toMessages({ system, user, messages }) {
+  return messages || [{ role: 'system', content: system }, { role: 'user', content: user }];
+}
+
+// O modelo nem sempre devolve a sentinela de forma exata (sem ponto, com aspas etc.).
+function needsContext(answer) {
+  return /PRECISA[_ ]DE[_ ]CONTEXTO/i.test(answer);
+}
+
+async function askOpenAI({ system, user, messages, temperature = 0.2, maxTokens }) {
   if (!process.env.OPENAI_API_KEY) {
     throw providerError('OpenAI não configurada. Adicione OPENAI_API_KEY ao arquivo backend/.env ou selecione AI_PROVIDER=ollama.', 503, 'AI_NOT_CONFIGURED');
   }
@@ -25,7 +34,8 @@ async function askOpenAI({ system, user, temperature = 0.2 }) {
       headers: { Authorization: `Bearer ${process.env.OPENAI_API_KEY}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({
         model: process.env.OPENAI_MODEL || 'gpt-4o-mini', temperature,
-        messages: [{ role: 'system', content: system }, { role: 'user', content: user }]
+        max_completion_tokens: maxTokens,
+        messages: toMessages({ system, user, messages })
       }),
       signal: controller.signal
     });
@@ -40,7 +50,7 @@ async function askOpenAI({ system, user, temperature = 0.2 }) {
   } finally { clearTimeout(timeout); }
 }
 
-async function askOllama({ system, user, temperature = 0.2 }) {
+async function askOllama({ system, user, messages, temperature = 0.2, maxTokens }) {
   const base = (process.env.OLLAMA_BASE_URL || DEFAULT_OLLAMA_URL).replace(/\/$/, '');
   const model = process.env.OLLAMA_MODEL || 'llama3.2:3b';
   const controller = new AbortController();
@@ -49,7 +59,7 @@ async function askOllama({ system, user, temperature = 0.2 }) {
     const response = await fetch(`${base}/api/chat`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ model, stream: false, messages: [{ role: 'system', content: system }, { role: 'user', content: user }], options: { temperature } }),
+      body: JSON.stringify({ model, stream: false, messages: toMessages({ system, user, messages }), options: { temperature, num_predict: maxTokens } }),
       signal: controller.signal
     });
     const data = await response.json().catch(() => ({}));
@@ -94,28 +104,35 @@ export async function getAIStatus() {
   }
 }
 
+function clip(value, max) {
+  return typeof value === 'string' ? value.slice(0, max) : '';
+}
+
 export async function generateAccessibleName(input) {
   const answer = await askAI({
     system: 'Você é especialista em acessibilidade digital. Sugira um nome acessível curto, específico e em português do Brasil para um controle de interface. Não invente ações que não estejam no contexto. Responda somente com o nome sugerido, sem aspas e sem explicações. Se não houver contexto suficiente, responda exatamente: PRECISA_DE_CONTEXTO.',
-    user: JSON.stringify({ layerName: input.nodeName, nodeType: input.nodeType, visibleText: input.visibleText || '', context: input.context || '' })
+    user: JSON.stringify({ layerName: clip(input.nodeName, 160), nodeType: clip(input.nodeType, 40), visibleText: clip(input.visibleText, 500), context: clip(input.context, 500) }),
+    maxTokens: 100
   });
-  if (answer === 'PRECISA_DE_CONTEXTO.') return { needsClarification: true, value: '', explanation: 'A IA precisa saber qual ação esse controle executa antes de sugerir um nome confiável.' };
+  if (needsContext(answer)) return { needsClarification: true, value: '', explanation: 'A IA precisa saber qual ação esse controle executa antes de sugerir um nome confiável.' };
   return { needsClarification: false, value: answer.slice(0, 180), explanation: `Sugestão gerada por ${provider() === 'ollama' ? 'IA local (Ollama)' : 'OpenAI'}, a partir do contexto textual. Revise antes de aplicar.` };
 }
 
 export async function generateAltText(input) {
   const answer = await askAI({
     system: 'Você auxilia a escrever texto alternativo acessível em português do Brasil. Use apenas informações fornecidas; não presuma conteúdo visual que você não viu. Se houver apenas o nome da camada sem descrição do que a imagem mostra, responda exatamente: PRECISA_DE_CONTEXTO. Se houver contexto suficiente, escreva uma frase concisa descrevendo a informação relevante, sem começar com “imagem de” ou “foto de”, salvo quando isso for relevante. Responda somente com o texto alternativo.',
-    user: JSON.stringify({ layerName: input.nodeName, context: input.context || '', intendedPurpose: input.intendedPurpose || '' })
+    user: JSON.stringify({ layerName: clip(input.nodeName, 160), context: clip(input.context, 500), intendedPurpose: clip(input.intendedPurpose, 300) }),
+    maxTokens: 200
   });
-  if (answer === 'PRECISA_DE_CONTEXTO.') return { needsClarification: true, value: '', explanation: 'O nome da camada não revela o conteúdo visual. Descreva o que aparece na imagem e sua finalidade.' };
+  if (needsContext(answer)) return { needsClarification: true, value: '', explanation: 'O nome da camada não revela o conteúdo visual. Descreva o que aparece na imagem e sua finalidade.' };
   return { needsClarification: false, value: answer.slice(0, 400), explanation: `A sugestão foi gerada por ${provider() === 'ollama' ? 'IA local (Ollama)' : 'OpenAI'} usando somente o contexto textual enviado; a IA não analisou os pixels da imagem. Revise antes de aplicar.` };
 }
 
 export async function clarifyIssue(input) {
   const answer = await askAI({
     system: 'Você é um especialista em acessibilidade digital ajudando uma pessoa designer. Explique o problema de forma simples e faça até duas perguntas objetivas se faltar contexto. Não afirme que verificou algo que não foi fornecido. Responda em português do Brasil.',
-    user: JSON.stringify({ issueCode: input.issueCode, issueTitle: input.issueTitle, issueDescription: input.issueDescription, nodeName: input.nodeName, nodeType: input.nodeType, context: input.context || '' })
+    user: JSON.stringify({ issueCode: clip(input.issueCode, 20), issueTitle: clip(input.issueTitle, 200), issueDescription: clip(input.issueDescription, 600), nodeName: clip(input.nodeName, 160), nodeType: clip(input.nodeType, 40), context: clip(input.context, 500) }),
+    maxTokens: 600
   });
   return { explanation: answer.slice(0, 1800) };
 }
@@ -145,13 +162,6 @@ export async function chatWithAI({ message, history = [], context = null }) {
   }
   messages.push({ role: 'user', content: message.slice(0, 3000) });
 
-  const answer = await askAI({
-    system,
-    user: JSON.stringify({
-      context: context && typeof context === 'object' ? context : null,
-      conversation: messages.slice(1).map(({ role, content }) => ({ role, content }))
-    }),
-    temperature: 0.35
-  });
+  const answer = await askAI({ messages, temperature: 0.35, maxTokens: 1500 });
   return { answer: answer.slice(0, 5000), provider: provider() };
 }

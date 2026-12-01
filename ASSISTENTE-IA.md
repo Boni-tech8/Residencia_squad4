@@ -74,7 +74,7 @@ A mensagem atual aceita até 3.000 caracteres. O backend considera no máximo 10
 
 ## Testes e limitações
 
-- `cd backend && npm test`: 8 testes automatizados.
+- `cd backend && npm test`: 14 testes automatizados.
 - Sintaxe dos arquivos JavaScript do backend e do script da interface verificada.
 - A compilação completa do plugin deve ser executada localmente com `npm ci`/`npm install` e `npm run build`; não foi possível concluí-la neste ambiente porque a instalação das dependências do plugin excedeu o tempo disponível.
 - A integração real com Ollama e a execução dentro do Figma ainda precisam ser testadas no computador de desenvolvimento.

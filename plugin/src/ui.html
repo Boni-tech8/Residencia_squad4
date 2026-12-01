@@ -594,6 +594,7 @@
           <p>${escapeHtml(issue.description)}</p>
           <div class="issue-meta"><span>${escapeHtml(issue.nodeName)}</span>${issue.wcag ? `<span>${escapeHtml(issue.wcag)}</span>` : ''}</div>
           ${issue.fixable ? `<button class="fix" data-issue='${encodeURIComponent(JSON.stringify(issue))}'>${escapeHtml(issue.fixLabel || 'Aplicar correção')}</button>` : ''}
+          ${['V-02', 'V-03'].includes(issue.ruleId) ? `<textarea class="field ai-context" rows="2" maxlength="500" aria-label="Contexto para a IA" placeholder="${issue.ruleId === 'V-03' ? 'Descreva o que aparece na imagem e para que ela serve' : 'Descreva a ação deste controle (opcional)'}"></textarea>` : ''}
           ${issue.ruleId === 'V-02' ? `<button class="ai-suggest" data-kind="accessibleName" data-issue='${encodeURIComponent(JSON.stringify(issue))}'>Sugerir nome com IA</button>` : ''}
           ${issue.ruleId === 'V-03' ? `<button class="ai-suggest" data-kind="altText" data-issue='${encodeURIComponent(JSON.stringify(issue))}'>Sugerir alt text com IA</button>` : ''}
           <div class="ai-result" id="ai-${escapeHtml(issue.id)}" aria-live="polite"></div>
@@ -620,13 +621,17 @@
           try {
             const response = await fetch(`${BACKEND_URL}/api/ai/${kind === 'accessibleName' ? 'accessible-name' : 'alt-text'}`, {
               method: 'POST', headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ nodeName: issue.nodeName, nodeType: issue.nodeType, context: '', visibleText: issue.description })
+              body: JSON.stringify({
+                nodeName: issue.nodeName, nodeType: issue.nodeType,
+                context: button.closest('.issue').querySelector('.ai-context').value.trim(),
+                visibleText: issue.visibleText || ''
+              })
             });
             const data = await response.json();
             if (!response.ok || !data.ok) throw new Error(data.message || 'Não foi possível consultar a IA.');
             target.className = 'ai-result';
             if (data.needsClarification) {
-              target.textContent = data.explanation || 'A IA precisa de mais contexto. Edite o contexto da camada no Figma e tente novamente.';
+              target.textContent = data.explanation || 'A IA precisa de mais contexto. Preencha o campo de descrição e tente novamente.';
             } else {
               target.innerHTML = `<div class="ai-suggestion-label">Sugestão de IA — revise antes de aplicar</div><div class="ai-suggestion-value">${escapeHtml(data.value)}</div><div class="ai-explanation">${escapeHtml(data.explanation || '')}</div><button class="apply-ai">Aplicar sugestão</button>`;
               target.querySelector('.apply-ai').addEventListener('click', () => {

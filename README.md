@@ -37,9 +37,11 @@ Residencia_squad4/
 │   ├── src/
 │   ├── .env.example
 │   └── package.json
-├── docs/              # Imagens da documentação
-├── CHANGELOG-MVP3.5.md
-└── CHANGELOG-MVP3.7.3.md
+├── docs/              # Prompts, falhas de prompt e imagens
+├── .github/workflows/ # Integração contínua
+├── compose.yaml       # Backend em contêiner
+├── ASSISTENTE-IA.md
+└── DEVOPS-QA.md
 ```
 
 ## Requisitos
@@ -312,14 +314,66 @@ Desmarque a opção para conversar sem contexto do documento.
 
 O assistente não altera o arquivo Figma por conta própria. Ele pode recomendar mudanças, mas a aplicação depende de uma ação explícita no plugin.
 
+## Variáveis de ambiente (`backend/.env`)
+
+| Variável | Para que serve | Padrão |
+|---|---|---|
+| `PORT` | Porta do backend. O plugin espera 3001. | `3001` |
+| `CORS_ORIGIN` | Origens aceitas pela API. | `*` |
+| `AI_PROVIDER` | `ollama` ou `openai`. Sem a variável, o código usa `openai`. | `ollama` no exemplo |
+| `OPENAI_API_KEY` | Chave da OpenAI (somente no backend). | vazio |
+| `OPENAI_MODEL` | Modelo da OpenAI. | `gpt-4o-mini` |
+| `OLLAMA_BASE_URL` | Endereço do Ollama. | `http://127.0.0.1:11434` |
+| `OLLAMA_MODEL` | Modelo local. | `llama3.2:3b` |
+| `OLLAMA_TIMEOUT_MS` | Tempo limite por chamada ao Ollama. | `120000` |
+| `ADMIN_EMAIL`, `ADMIN_PASSWORD` | Administrador inicial. Troque a senha. | ver `.env.example` |
+| `ADMIN_SESSION_SECRET` | Assina as sessões. Use um valor longo e aleatório. | troque |
+| `ADMIN_REGISTRATION_CODE` | Libera cadastro de administrador (mín. 16 caracteres). | vazio |
+
+> **Aviso sobre o modelo da OpenAI:** a OpenAI anunciou em 14/10/2026 o desligamento de `gpt-4o-mini-2024-07-18` em 14/01/2027, com `gpt-6-luna` como substituto recomendado. Teste o substituto antes de trocar `OPENAI_MODEL`. Fonte: https://developers.openai.com/api/docs/deprecations
+
+## Testes
+
+```bash
+cd backend
+npm ci
+npm test            # 14 testes
+```
+
+```bash
+cd plugin
+npm ci
+npm run build
+```
+
+## Backend com Docker (opcional)
+
+Na raiz do projeto:
+
+```bash
+cp .env.example .env   # Windows: copy .env.example .env
+# preencha ADMIN_PASSWORD e ADMIN_SESSION_SECRET
+docker compose up --build -d
+curl http://localhost:3001/api/health
+```
+
+## Documentação de IA
+
+- [`docs/PROMPTS.md`](docs/PROMPTS.md): integrações, prompts em uso e histórico de alterações.
+- [`docs/PROMPTS-QUE-FALHARAM.md`](docs/PROMPTS-QUE-FALHARAM.md): falhas, ajustes e validação.
+
 ## Limitações conhecidas
 
 - O Ollama precisa estar instalado e em execução no computador que utiliza o plugin.
 - Cada usuário que utilizar IA local precisa baixar seu próprio modelo.
 - Modelos locais menores podem responder mais lentamente ou apresentar qualidade diferente da OpenAI.
 - O modelo `llama3.2:3b` é um ponto de partida, não uma garantia de desempenho em todo hardware.
-- A geração de alt text utiliza o nome da camada e o contexto textual fornecido. Ela não inspeciona os pixels da imagem.
+- A geração de alt text utiliza o nome da camada e a descrição digitada no cartão da ocorrência. Ela não inspeciona os pixels da imagem.
 - As sugestões de IA exigem revisão humana.
+- As rotas de sugestão e esclarecimento não exigem sessão (somente o chat exige); não exponha o backend na rede.
+- A regra V-01 aplica 4,5:1 a todo texto, inclusive texto grande.
+- No backend, todo `INSTANCE` e `COMPONENT` sem nome é tratado como controle, o que pode gerar falsos positivos.
+- O botão local **Usar nome da camada como alt text** grava o nome da camada; revise o valor.
 - Os metadados são armazenados como plugin data para handoff, não como atributos ARIA de uma interface publicada.
 - A rota de esclarecimento existe no backend, mas ainda não possui um fluxo próprio de interface nesta versão.
 - A análise determinística local permanece disponível quando o backend ou a IA estão indisponíveis.
@@ -347,11 +401,6 @@ O assistente não altera o arquivo Figma por conta própria. Ele pode recomendar
 | MVP 3.7.1 | Correção do login no Figma, fallback sem `localStorage` e permissão para `localhost:3001`. |
 | MVP 3.7.2 | Criação de conta de funcionário pela tela de login. |
 | MVP 3.7.3 | Cadastro administrativo protegido por `ADMIN_REGISTRATION_CODE` e editor de metadata de acessibilidade. |
-
-Detalhes das alterações:
-
-- [`CHANGELOG-MVP3.5.md`](CHANGELOG-MVP3.5.md)
-- [`CHANGELOG-MVP3.7.3.md`](CHANGELOG-MVP3.7.3.md)
 
 ## Segurança antes de publicar
 
