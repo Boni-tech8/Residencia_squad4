@@ -14,6 +14,7 @@ export interface Issue {
   fixLabel?: string;
   fixAction?: 'set-accessible-name' | 'set-alt-text' | 'adjust-text-contrast';
   suggestedValue?: string;
+  visibleText?: string;
 }
 
 export interface AnalysisResult {
@@ -128,7 +129,8 @@ function metadataIssues(node: SceneNode): Issue[] {
       fixable: true,
       fixLabel: text ? `Usar “${text}” como nome` : 'Definir nome acessível',
       fixAction: 'set-accessible-name',
-      suggestedValue: text || node.name.replace(/[_-]/g, ' ')
+      suggestedValue: text || node.name.replace(/[_-]/g, ' '),
+      visibleText: text
     });
   }
 

@@ -5,7 +5,7 @@ O repositório entregue é um monorepo com backend Node.js 20+ (Express, ES Modu
 
 ## 2. Governança GitFlow
 - `main`: versão estável; somente merge por Pull Request.
-- `develop`: integração contínua; PRs de features entram aqui.
+- `develop`: integração contínua; PRs de features entram aqui. No repositório atual a branch se chama `Dev`.
 - `feature/<issue-id>-<slug>`: desenvolvimento de uma issue.
 - `fix/<issue-id>-<slug>`: correções.
 - PR obrigatório, revisão por pares e CI verde antes do merge.
@@ -20,13 +20,13 @@ git switch -c feature/15-ci-pipeline
 A proteção de branches é uma configuração remota do GitHub e não pode ser ativada por arquivos locais.
 
 ## 3. Integração contínua
-`.github/workflows/ci.yml` executa em push e Pull Request para `main`/`develop`:
+`.github/workflows/ci.yml` executa em push e Pull Request para `main`, `develop` e `Dev`:
 - instalação reproduzível com `npm ci`;
 - suíte automatizada do backend (`npm test`);
 - build do plugin (`npm run build`).
 
 ## 4. Testes implementados
-`backend/test/accessibility.test.js` cobre sete cenários das regras de acessibilidade e controllers. `backend/test/ai-chat.test.js` acrescenta dois cenários para a integração do chat com Ollama simulado e validação de mensagens. Total: nove testes.
+`backend/test/accessibility.test.js` cobre sete cenários das regras de acessibilidade e controllers. `backend/test/ai-chat.test.js` acrescenta dois cenários para a integração do chat com Ollama simulado e validação de mensagens. `backend/test/ai-prompts.test.js` acrescenta cinco cenários sobre o pedido de contexto e os limites do chat. Total: 14 testes.
 
 Executar:
 ```bash
